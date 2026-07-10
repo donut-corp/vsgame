@@ -48,3 +48,30 @@ dist
 .github/prompts/*.local.prompt.md
 .agents/skills/.local/
 .github/skills/.local/
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+*.env
+.secrets/
+secrets/
+
+# API Keys & Credentials
+*.key
+*.pem
+*.pfx
+*.p12
+.aws/
+.config/credentials
+.kube/config
+kubeconfig
+
+# IDE & Local Config
+.vscode/settings.local.json
+.idea/workspace.xml
+*.sublime-project
+
+# Dependency & Build
+dist/
+build/
+out/
