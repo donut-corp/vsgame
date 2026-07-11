@@ -19,6 +19,16 @@
         { "id": "vsgame.scene", "name": "Scene Hierarchy" },
         { "id": "vsgame.assets", "name": "Assets" }
       ]
+    },
+    "commands": [
+      { "command": "vsgame.loadModel", "title": "vsgame: Load 3D Model", "icon": "$(cloud-upload)" },
+      { "command": "vsgame.resetCamera", "title": "vsgame: Reset Camera", "icon": "$(refresh)" }
+    ],
+    "menus": {
+      "view/title": [
+        { "command": "vsgame.loadModel", "when": "view == vsgame.viewport", "group": "navigation" },
+        { "command": "vsgame.resetCamera", "when": "view == vsgame.viewport", "group": "navigation" }
+      ]
     }
   }
 }
