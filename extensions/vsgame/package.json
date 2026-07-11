@@ -1,0 +1,24 @@
+{
+  "name": "vsgame",
+  "displayName": "vsgame",
+  "description": "Painéis principais do vsgame: viewport, hierarquia de cena e assets",
+  "version": "0.1.0",
+  "publisher": "donut-corp",
+  "engines": { "vscode": "^1.90.0" },
+  "activationEvents": ["onStartupFinished"],
+  "main": "./extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        { "id": "vsgame", "title": "vsgame", "icon": "media/icon.svg" }
+      ]
+    },
+    "views": {
+      "vsgame": [
+        { "id": "vsgame.viewport", "name": "Viewport", "type": "webview" },
+        { "id": "vsgame.scene", "name": "Scene Hierarchy" },
+        { "id": "vsgame.assets", "name": "Assets" }
+      ]
+    }
+  }
+}
