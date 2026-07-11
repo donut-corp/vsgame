@@ -9,6 +9,8 @@ class SceneTreeProvider {
       { label: 'Directional Light', children: [] },
       { label: 'Grid', children: [] }
     ];
+    this._onDidChangeTreeData = new vscode.EventEmitter();
+    this.onDidChangeTreeData = this._onDidChangeTreeData.event;
   }
   refresh(name) {
     this.nodes.push({ label: name, children: [] });
@@ -24,7 +26,6 @@ class SceneTreeProvider {
     return el ? el.children : this.nodes;
   }
 }
-SceneTreeProvider.prototype._onDidChangeTreeData = new vscode.EventEmitter();
 
 class AssetsTreeProvider {
   getTreeItem(name) {
@@ -55,9 +56,11 @@ function getHtml() {
 <html><head><style>
 body,html{margin:0;height:100%;overflow:hidden;background:#1e1e1e;}
 #hint{position:absolute;top:8px;left:8px;color:#888;font-family:sans-serif;font-size:11px;pointer-events:none;}
+#gizmo{position:absolute;top:8px;right:8px;width:90px;height:90px;pointer-events:none;}
 </style></head>
 <body>
 <div id="hint">Arraste OBJ/GLB/GLTF/FBX aqui ou use o botão de upload</div>
+<canvas id="gizmo"></canvas>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -65,7 +68,6 @@ body,html{margin:0;height:100%;overflow:hidden;background:#1e1e1e;}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/inflate.min.js"></script>
 <script>
-const vscodeApi = acquireVsCodeApi();
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x1e1e1e);
 
@@ -80,11 +82,60 @@ const controls = new THREE.OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 
 scene.add(new THREE.GridHelper(20, 20, 0x444444, 0x2a2a2a));
-scene.add(new THREE.AxesHelper(2));
 scene.add(new THREE.AmbientLight(0xffffff, 0.6));
 const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
 dirLight.position.set(5, 10, 7);
 scene.add(dirLight);
+
+// --- Gizmo de eixos (canto superior direito, tipo Blender/Unity) ---
+function makeAxisLabel(text, color) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 64; canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  ctx.beginPath();
+  ctx.arc(32, 32, 30, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 32px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 32, 34);
+  const tex = new THREE.CanvasTexture(canvas);
+  const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(0.45, 0.45, 0.45);
+  return sprite;
+}
+
+const gizmoScene = new THREE.Scene();
+const gizmoCamera = new THREE.OrthographicCamera(-1.6, 1.6, 1.6, -1.6, 0.1, 10);
+gizmoCamera.position.set(0, 0, 3);
+
+const axes = [
+  { dir: [1,0,0], color: '#ff4d4d', label: 'X' },
+  { dir: [-1,0,0], color: '#7a1f1f', label: '' },
+  { dir: [0,1,0], color: '#4dff4d', label: 'Y' },
+  { dir: [0,-1,0], color: '#1f7a1f', label: '' },
+  { dir: [0,0,1], color: '#4d8cff', label: 'Z' },
+  { dir: [0,0,-1], color: '#1f3f7a', label: '' }
+];
+axes.forEach(a => {
+  const dir = new THREE.Vector3(...a.dir);
+  const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), dir.clone().multiplyScalar(0.85)]);
+  const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: a.color }));
+  gizmoScene.add(line);
+  const sphere = a.label
+    ? makeAxisLabel(a.label, a.color)
+    : new THREE.Sprite(new THREE.SpriteMaterial({ color: a.color, depthTest: false }));
+  if (!a.label) sphere.scale.set(0.18, 0.18, 0.18);
+  sphere.position.copy(dir.clone().multiplyScalar(1.1));
+  gizmoScene.add(sphere);
+});
+
+const gizmoCanvas = document.getElementById('gizmo');
+const gizmoRenderer = new THREE.WebGLRenderer({ canvas: gizmoCanvas, alpha: true, antialias: true });
+gizmoRenderer.setSize(90, 90);
 
 let currentModel = null;
 
@@ -145,7 +196,6 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// Drag and drop direto no viewport
 window.addEventListener('dragover', e => e.preventDefault());
 window.addEventListener('drop', e => {
   e.preventDefault();
@@ -164,6 +214,9 @@ function animate() {
   requestAnimationFrame(animate);
   controls.update();
   renderer.render(scene, camera);
+
+  gizmoCamera.quaternion.copy(camera.quaternion);
+  gizmoRenderer.render(gizmoScene, gizmoCamera);
 }
 animate();
 </script>
